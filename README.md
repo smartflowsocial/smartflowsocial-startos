@@ -2,7 +2,9 @@
 
 Candidate service wrapper targeting StartOS 0.4.3 on x86-64 and ARM64. Platform qualification
 and a public release are pending. It uses the official application image for the migration, web,
-and worker processes. PostgreSQL and Redis are private to the service.
+and worker processes. PostgreSQL and Redis are private to the service. The SDK typecheck, lint,
+bundling, and signed ARM64 and x86-64 qualification builds passed with local application images.
+StartOS installation, TLS, signer, lifecycle, and backup checks remain incomplete.
 
 ## Build and sideload a candidate
 
