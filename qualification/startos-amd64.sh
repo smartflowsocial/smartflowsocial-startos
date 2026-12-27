@@ -5,7 +5,7 @@ test "$(uname -m)" = x86_64
 test -c /dev/kvm
 sudo setfacl -m "u:$(id -un):rw" /dev/kvm
 sudo apt-get update -qq
-sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf socat expect >/dev/null
+sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf socat expect >/dev/null
 fixture=$(mktemp -d)
 trap 'if test -f "$fixture/vm.pid"; then kill "$(cat "$fixture/vm.pid")" 2>/dev/null || true; fi' EXIT
 cd "$fixture"
