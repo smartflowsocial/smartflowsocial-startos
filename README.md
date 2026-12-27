@@ -49,11 +49,14 @@ The upgrade from the testing package preserved installation secrets, optional se
 browser session, a draft, queue, template, and two pending signed events with their Redis jobs.
 Those events reached the isolated relay once each and appeared in Published. Analytics loaded.
 Separate native backup and restore checks recovered the signed revision and retained the test data,
-configuration, and session. On ARM64 the restore rehearsal verified saved event records after the
-original due times, with the test relay offline.
+configuration, and session. A focused AMD64 native restore brought back two future-due signed
+events and their pending Redis jobs. Both events reached the isolated relay once each and appeared
+in Published. On ARM64 the restore rehearsal verified saved event records after the original due
+times, with the test relay offline.
 
 - [AMD64 upgrade, signer, and isolated publishing evidence](https://github.com/smartflowsocial/smartflowsocial-startos/actions/runs/52163032721)
 - [AMD64 native backup and restoration](https://github.com/smartflowsocial/smartflowsocial-startos/actions/runs/52164335815)
+- [AMD64 scheduled delivery after native restoration](https://github.com/smartflowsocial/smartflowsocial-startos/actions/runs/52170538455)
 
 ## Backup and update
 
