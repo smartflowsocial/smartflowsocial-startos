@@ -39,6 +39,7 @@ const text = (name: string, masked = false) =>
 const fields = {
   NOSTRMASH_BASE_URL: text('NostrMash HTTPS API URL'),
   NOSTRMASH_WS_URL: text('NostrMash compatibility WebSocket URL'),
+  NOSTR_PUBLISHER_ALLOW_PRIVATE_RELAYS: text('Private relay publishing (true to enable)'),
   PRIMAL_UPSTREAM_URLS: text('Primal Cache WebSocket URLs (comma-separated)'),
   NOSTRMASH_API_TOKEN: text('NostrMash API token', true),
   NOSTRMASH_CREATOR_ANALYTICS_TOKEN: text(
