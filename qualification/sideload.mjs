@@ -8,17 +8,21 @@ try {
   // The dashboard hostname and device CA were independently verified with curl.
   const page = await browser.newPage({ ignoreHTTPSErrors: true })
   await page.goto('https://sfs-test-x86.local:48443/', { waitUntil: 'domcontentloaded' })
+  // The HTTP server starts before the offline boot's clock synchronization attempt completes.
+  const navigation = page.locator('a[href="/sideload"]').first()
+  await page.waitForTimeout(100000)
   const password = page.locator('input[type=password]').filter({ visible: true }).first()
-  await password.waitFor()
-  await page.waitForTimeout(1400)
+  await password.waitFor({ timeout: 90000 })
   await password.fill(readFileSync(process.env.SFS_TRIAL + '/fixture-password', 'utf8').trim())
-  await page.getByRole('button', { name: 'Login', exact: true }).click()
+  await password.press('Enter')
   try {
-    await page.locator('a[href="/sideload"]').first().click({ timeout: 150000 })
-  } catch (error) {
-    console.log((await page.locator('body').innerText()).slice(0, 1000))
-    throw error
+    await navigation.waitFor({ timeout: 25000 })
+  } catch {
+    await password.waitFor({ timeout: 25000 })
+    await password.fill(readFileSync(process.env.SFS_TRIAL + '/fixture-password', 'utf8').trim())
+    await password.press('Enter')
   }
+  await navigation.click({ timeout: 30000 })
   await page.locator('input[type=file]').setInputFiles(process.env.SFS_ARTIFACT)
   await page.getByText('SHA256:l/S/rBfANxd6fhrHl3loGnM/dveSCn0mShmmo34jM00', { exact: true }).waitFor()
   await page.getByRole('button', { name: 'Install', exact: true }).last().click()
