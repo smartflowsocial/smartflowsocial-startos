@@ -1,0 +1,16 @@
+name: StartOS AMD64 VM smoke test
+on:
+  push:
+    branches: [qualification/startos-amd64]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+      - name: Boot the official StartOS installer and try the signed package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash qualification/startos-amd64.sh
