@@ -46,8 +46,18 @@ wait_for() {
 fixture() {
   guest "start-cli package exec --name app-sub --timeout-secs 320 --stdin \"\$(cat /tmp/sfs-scheduled-fixture.mjs)\" smartflowsocial node --input-type=module - $1 $(cat publishing-key) ${2:-0}"
 }
+backup_report() {
+  guest 'start-cli backup history list --limit 1 --format json' |
+    jq -e --arg target "$target" '.runs[0] | select(.targetId == $target and .completedAt != null) |
+      .report | select(.server.error == null and (.packages.smartflowsocial | type == "object" and .error == null))' >/dev/null
+}
 backup() {
+  browser stop
   guest "start-cli backup create --package-ids smartflowsocial '$target' '$(cat fixture-password)'" >/dev/null
+  wait_for 16 backup_report
+}
+ready_app() {
+  bind_app && health
 }
 measure() {
   guest 'start-cli package stats --format json; free -m; top -bn2 -d 0.5 | grep -E "%Cpu|Cpu\(s\)" | tail -1' |
@@ -84,20 +94,21 @@ echo 'Idle service and whole-guest sample'
 measure
 browser configure
 wait_for 30 worker_ready
-guest 'start-cli backup target create SFS-final-qualification local' >/dev/null
-target=$(guest 'start-cli backup target list --format json' | jq -er 'to_entries[] | select(.value.name=="SFS-final-qualification") | .key')
-due=$(node -p 'Date.now()+150000')
+export SFS_BACKUP_NAME="SFS-release-qualification-$(date +%s)"
+guest "start-cli backup target create '$SFS_BACKUP_NAME' local" >/dev/null
+target=$(guest 'start-cli backup target list --format json' |
+  jq -er --arg name "$SFS_BACKUP_NAME" 'to_entries[] | select(.value.name==$name) | .key')
+due=$(node -p 'Date.now()+190000')
 fixture seed "$due" > pending-before.json
 backup
 echo 'Native backup of the preview with pending jobs completed.'
 guest 'start-cli package install --sideload /tmp/sfs-final-revision.s9pk'
 test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = 1.0.2:1
 guest 'start-cli package start smartflowsocial'
-bind_app
-wait_for 30 health >/dev/null
 wait_for 30 worker_ready
 SFS_CONFIG_EXPECT=1 SFS_CONFIG_PRIVATE=1 browser configure
 wait_for 30 worker_ready
+wait_for 20 ready_app >/dev/null
 fixture pending > pending-after.json
 cmp pending-before.json pending-after.json
 browser session
@@ -118,24 +129,12 @@ echo 'Both pending signed events survived the upgrade and reached the isolated r
 browser published
 backup
 echo 'Native backup of the upgraded package completed.'
-guest 'start-cli package stop smartflowsocial'
 guest 'start-cli package uninstall smartflowsocial'
-sfs_pass=$(cat fixture-password)
-SSH_ID="$ident" SSH_HOSTKEY="$hostkey" BACKUP_TARGET="$target" FIXTURE_PASSWORD="$sfs_pass" expect <<'EXP'
-set timeout 160
-log_user 0
-spawn ssh -tt -F /dev/null -i $env(SSH_ID) -o IdentitiesOnly=yes -o BatchMode=yes -o UserKnownHostsFile=$env(SSH_HOSTKEY) -o StrictHostKeyChecking=yes -p 48222 start9@127.0.0.1 start-cli package backup restore $env(BACKUP_TARGET) smartflowsocial
-expect {
-  -re {(?i)password[^\r\n]*:} { send -- "$env(FIXTURE_PASSWORD)\r"; exp_continue }
-  eof { exit [lindex [wait] 3] }
-  timeout { exit 1 }
-}
-EXP
+browser restore
 test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = 1.0.2:1
 guest 'start-cli package start smartflowsocial'
-bind_app
-wait_for 30 health >/dev/null
 wait_for 30 worker_ready
+wait_for 20 ready_app >/dev/null
 fixture published > restored.json
 cmp published.json restored.json
 browser published
