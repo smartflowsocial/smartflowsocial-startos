@@ -16,6 +16,9 @@ echo '289c76f8d6c6917774d7835befc2d1d6d10b7ca455b0fbc26f6467d4bda086f6  start-cl
 chmod 700 start-cli
 gh release download v1.0.2-test.1 --repo "$GITHUB_REPOSITORY" \
   --pattern '*x86_64.s9pk' --pattern testing-public-key.pem
+gh release download v1.0.2_1 --repo "$GITHUB_REPOSITORY" \
+  --pattern '*x86_64.s9pk' --pattern SHA256SUMS --pattern signing-public-key.pem
+sha256sum -c --ignore-missing SHA256SUMS
 echo '9e6f3e7f1092e32f7f2a566b4f5fb9321f8b1197ae894e73403dadb3633789ad  smartflowsocial-v1.0.2-test.1-x86_64.s9pk' | sha256sum -c
 wait "$iso_pid"
 echo 'fe98340d9fce7295ea9c8db3b93843c330f4108a2e4b79df5533bf8a19601ecb  startos.iso' | sha256sum -c
@@ -28,7 +31,7 @@ qemu-system-x86_64 -machine q35,accel=kvm -cpu host -smp 4 -m 4096 \
   -device virtio-scsi-pci -device scsi-cd,drive=osiso,bootindex=1 \
   -drive if=none,id=osdisk,format=qcow2,file=server.qcow2 \
   -device virtio-blk-pci,drive=osdisk,bootindex=2 -device virtio-rng-pci \
-  -netdev user,id=vmnet,restrict=on,hostfwd=tcp:127.0.0.1:48280-:80,hostfwd=tcp:127.0.0.1:48443-:443 \
+  -netdev user,id=vmnet,restrict=on,hostfwd=tcp:127.0.0.1:48280-:80,hostfwd=tcp:127.0.0.1:48443-:443,hostfwd=tcp:127.0.0.1:48222-:22 \
   -device virtio-net-pci,netdev=vmnet -display none -serial file:serial.log \
   -monitor unix:monitor,server=on,wait=off -pidfile vm.pid -daemonize
 echo 'Booted official StartOS ISO on a native AMD64 KVM VM'
@@ -75,7 +78,13 @@ for step in $(seq 1 36); do
 done
 curl -fsS --cacert root-ca.pem https://sfs-test-x86.local:48443/ -o /dev/null
 echo 'The installed StartOS dashboard answers with its generated CA'
-npm install --prefix "$fixture" --no-audit --no-fund playwright-core@1.66.1
-SFS_TRIAL="$fixture" SFS_BROWSER="$fixture/node_modules/playwright-core/index.mjs" \
-  SFS_ARTIFACT="$fixture/smartflowsocial-v1.0.2-test.1-x86_64.s9pk" \
-  CHROME_BIN="$(command -v google-chrome || command -v chromium)" node "$GITHUB_WORKSPACE/qualification/sideload.mjs"
+npm install --prefix "$GITHUB_WORKSPACE/qualification" --no-audit --no-fund playwright-core@1.66.1 nostr-tools@2.26.1
+ssh-keygen -q -t ed25519 -N '' -C sfs-disposable-vm-qualification -f "$fixture/final-qualification-ssh"
+export SFS_TRIAL="$fixture" SFS_BROWSER="$GITHUB_WORKSPACE/qualification/node_modules/playwright-core/index.mjs"
+export SFS_ARTIFACT="$fixture/smartflowsocial-v1.0.2-test.1-x86_64.s9pk"
+export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+export SFS_ARCH=x86_64 SFS_HOST=sfs-test-x86.local
+export SFS_FINAL="$fixture/smartflowsocial-v1.0.2_1-x86_64.s9pk" SFS_PUBLIC_KEY="$fixture/signing-public-key.pem"
+export SFS_FINAL_SHA256=$(awk '$2=="smartflowsocial-v1.0.2_1-x86_64.s9pk" {print $1}' SHA256SUMS)
+node "$GITHUB_WORKSPACE/qualification/sideload.mjs"
+bash "$GITHUB_WORKSPACE/qualification/upgrade-and-publish.sh"

@@ -39,6 +39,13 @@ try {
   const confirm = page.getByRole('button', { name: 'Restart', exact: true }).last()
   if (await confirm.isVisible() && (await page.getByRole('button', { name: 'Restart', exact: true }).count()) > 1) await confirm.click()
   await page.getByText('SmartFlowSocial worker is ready', { exact: true }).waitFor({ timeout: 90000 })
+  await page.locator('a[href="/system"]').filter({ visible: true }).first().click()
+  await page.getByText('SSH Access', { exact: true }).filter({ visible: true }).first().click()
+  await page.getByRole('button', { name: 'Add', exact: true }).filter({ visible: true }).first().click()
+  await page.locator('input:not([type=password]):not([type=checkbox])').filter({ visible: true }).last()
+    .fill(readFileSync(process.env.SFS_TRIAL + '/final-qualification-ssh.pub', 'utf8').trim())
+  await page.getByRole('button', { name: 'Save', exact: true }).filter({ visible: true }).last().click()
+  await page.getByText('sfs-disposable-vm-qualification', { exact: false }).first().waitFor()
 } finally {
   await browser.close()
 }
