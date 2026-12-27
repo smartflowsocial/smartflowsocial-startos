@@ -1,7 +1,7 @@
 # SmartFlowSocial for StartOS
 
 Candidate service wrapper targeting StartOS 0.4.3 on x86-64 and ARM64. Platform qualification
-and a public release are pending. It uses the official application image for the migration, web,
+and a public StartOS package release are pending. It uses the pinned official application image for the migration, web,
 and worker processes. PostgreSQL and Redis are private to the service. The SDK typecheck, lint,
 bundling, and signed ARM64 and x86-64 qualification builds passed with local application images.
 StartOS installation, TLS, signer, lifecycle, and backup checks remain incomplete.
@@ -24,7 +24,7 @@ StartOS installation, TLS, signer, lifecycle, and backup checks remain incomplet
    record SHA-256 checksums, and publish the signing public key via a trusted project channel.
 5. On a disposable StartOS device choose **Sideload** in the top navigation. Select the matching
    `.s9pk`, verify the package's signing identity, install, and start SmartFlowSocial. Follow the
-   [platform qualification procedure](https://github.com/smartflowsocial/smartflowsocial/blob/distribution/self-host-platforms/docs/getting-started/native-packages.md).
+   [platform qualification procedure](https://github.com/smartflowsocial/smartflowsocial/blob/main/docs/getting-started/native-packages.md).
 
 ## Distribution
 
