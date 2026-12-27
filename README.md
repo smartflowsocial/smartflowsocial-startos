@@ -1,8 +1,10 @@
 # SmartFlowSocial for StartOS
 
 SmartFlowSocial is a Nostr publishing and scheduling service. This wrapper runs the same official
-application image for database migrations, the web interface, and the background worker. PostgreSQL
-and Redis are private to the service.
+application image for database migrations, the web interface, and the background worker. The
+package includes PostgreSQL and Redis and needs no separate StartOS services. StartOS proxies
+the web interface on port `3000` over HTTPS. PostgreSQL (`5432`) and Redis (`6379`) use
+package loopback. Both metrics ports (`3010` and `3011`) stay inside the package.
 
 ## Install from GitHub Releases
 
@@ -47,19 +49,23 @@ The upgrade from the testing package preserved installation secrets, optional se
 browser session, a draft, queue, template, and two pending signed events with their Redis jobs.
 Those events reached the isolated relay once each and appeared in Published. Analytics loaded.
 Separate native backup and restore checks recovered the signed revision and retained the test data,
-configuration, and session. On ARM64 the restore rehearsal verified saved event records after the
-original due times, with the test relay offline.
+configuration, and session. A focused AMD64 native restore brought back two future-due signed
+events and their pending Redis jobs. Both events reached the isolated relay once each and appeared
+in Published. On ARM64 the restore rehearsal verified saved event records after the original due
+times, with the test relay offline.
 
 - [AMD64 upgrade, signer, and isolated publishing evidence](https://github.com/smartflowsocial/smartflowsocial-startos/actions/runs/52163032721)
 - [AMD64 native backup and restoration](https://github.com/smartflowsocial/smartflowsocial-startos/actions/runs/52164335815)
+- [AMD64 scheduled delivery after native restoration](https://github.com/smartflowsocial/smartflowsocial-startos/actions/runs/52170538455)
 
 ## Backup and update
 
 In StartOS, add a target under **System → Backup Targets**, then open **System → Backups → Create**
-and select SmartFlowSocial. The package backs up the PostgreSQL database and the Redis and
-configuration volumes. Keep the master password used to encrypt the backup. Rehearse a restore
-under **System → Backups → Restore** on a disposable device where SmartFlowSocial is absent.
-See the [StartOS backup guide](https://docs.start9.com/start-os/0.4.3.x/backups.html).
+and select SmartFlowSocial. The package backs up the PostgreSQL database in `postgres`, the jobs
+in `redis`, and the installation secrets and optional settings in `config`. Keep the master
+password used to encrypt the backup. Rehearse a restore under **System → Backups → Restore** on a
+disposable device where SmartFlowSocial is absent.
+See the [StartOS backup guide](https://docs.start9.com/start-os/backups.html).
 
 Before an update, wait for the backup report to show a successful SmartFlowSocial item and stop
 the service. Open the new package in **Sideload**, choose **Update**, then start the service and
@@ -71,8 +77,8 @@ check its health. The update from the testing package keeps the same service ID 
    this repository inside a parent initialized with `start-cli s9pk init-workspace`.
 2. Update the application tag and digest together in [startos/release.ts](startos/release.ts)
    using the upstream release's **Publish stable OCI index** Actions summary. Update the StartOS
-   package version in [startos/index.ts](startos/index.ts). Preserve the service ID, volumes, and
-   version history.
+   package version in [startos/versions/current.ts](startos/versions/current.ts). Preserve the
+   service ID, volumes, and version history.
 3. Run `npm ci`, `npx tsc --noEmit`, and `make`. Sign the final architecture-specific files with
    `start-cli --id-key-path /path/to/identity s9pk sign <file.s9pk>`.
 4. Follow the [platform qualification procedure](https://github.com/smartflowsocial/smartflowsocial/blob/main/docs/getting-started/native-packages.md)

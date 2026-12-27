@@ -1,21 +1,12 @@
-import {
-  buildManifest,
-  IMPOSSIBLE,
-  VersionGraph,
-  VersionInfo,
-} from '@start9labs/start-sdk'
+import { buildManifest, VersionGraph } from '@start9labs/start-sdk'
 import { configureIntegrations, readSecrets, seedSecrets } from './config'
 import { port, postgresMount, postgresSubpath } from './main'
 import { manifest as sdkManifest } from './manifest'
 import { sdk } from './sdk'
+import { current } from './versions/current'
 
 export { main } from './main'
 
-const current = VersionInfo.of({
-  version: '1.0.2:1',
-  releaseNotes: { en_US: 'Preserves the initial installation and adds an opt-in for private Nostr relays.' },
-  migrations: { up: async () => {}, down: IMPOSSIBLE },
-})
 const versionGraph = VersionGraph.of({ current, other: [] })
 const dependencies = sdk.Dependencies.of()
 export const actions = sdk.Actions.of().addAction(configureIntegrations)
