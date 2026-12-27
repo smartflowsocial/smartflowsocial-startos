@@ -8,7 +8,9 @@ and worker processes. PostgreSQL and Redis are private to the service.
 
 1. Install Start CLI 3.0.0, Docker Engine 28.1 or later, Node.js, npm, Make, and jq following the
    [StartOS packaging setup](https://docs.start9.com/packaging/environment-setup.html).
-2. In [startos/release.ts](startos/release.ts), set the application tag and digest to the same
+2. From a new parent directory, run `start-cli s9pk init-workspace` and clone this package
+   repository inside it. In [startos/release.ts](startos/release.ts), set the application tag and
+   digest to the same
    immutable upstream release's public OCI index. Obtain both from the app release's **Publish
    stable OCI index** Actions summary. Update the StartOS version in
    [startos/index.ts](startos/index.ts) to the application version plus a StartOS package revision.
