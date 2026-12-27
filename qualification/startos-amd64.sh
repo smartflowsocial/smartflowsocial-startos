@@ -73,24 +73,9 @@ for step in $(seq 1 36); do
   if curl -sS --max-time 2 --cacert root-ca.pem https://sfs-test-x86.local:48443/ -o /dev/null; then break; fi
   sleep 5
 done
-printf "{}\n" > cli.yaml
-expect <<'EXP'
-set timeout 45
-log_user 0
-set pwfile [open fixture-password r]
-set password [string trim [read $pwfile]]
-close $pwfile
-spawn ./start-cli --root-ca root-ca.pem -c "$env(PWD)/cli.yaml" -H https://sfs-test-x86.local:48443 auth login
-expect {
-  -re {(?i)password:} { send -- "$password\r"; exp_continue }
-  eof { exit [lindex [wait] 3] }
-  timeout { exit 1 }
-}
-EXP
-host=(./start-cli --root-ca root-ca.pem -c "$PWD/cli.yaml" -H https://sfs-test-x86.local:48443)
-"${host[@]}" server trusted-keys add --name 'SmartFlowSocial testing' -- "$(cat testing-public-key.pem)" >/dev/null
-"${host[@]}" package install --sideload smartflowsocial-v1.0.2-test.1-x86_64.s9pk
-"${host[@]}" package start smartflowsocial
-"${host[@]}" package list
-"${host[@]}" package stats smartflowsocial
-"${host[@]}" package logs --help
+curl -fsS --cacert root-ca.pem https://sfs-test-x86.local:48443/ -o /dev/null
+echo 'The installed StartOS dashboard answers with its generated CA'
+npm install --prefix "$fixture" --no-audit --no-fund playwright-core@1.66.1
+SFS_TRIAL="$fixture" SFS_BROWSER="$fixture/node_modules/playwright-core/index.mjs" \
+  SFS_ARTIFACT="$fixture/smartflowsocial-v1.0.2-test.1-x86_64.s9pk" \
+  CHROME_BIN="$(command -v google-chrome || command -v chromium)" node "$GITHUB_WORKSPACE/qualification/sideload.mjs"
