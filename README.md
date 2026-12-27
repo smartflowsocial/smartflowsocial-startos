@@ -1,38 +1,56 @@
 # SmartFlowSocial for StartOS
 
-Candidate service wrapper targeting StartOS 0.4.3 on x86-64 and ARM64. Platform qualification
-and a public StartOS package release are pending. It uses the pinned official application image for the migration, web,
-and worker processes. PostgreSQL and Redis are private to the service. The SDK typecheck, lint,
-bundling, and signed ARM64 and x86-64 qualification builds passed with local application images.
-StartOS installation, TLS, signer, lifecycle, and backup checks remain incomplete.
+SmartFlowSocial is a Nostr publishing and scheduling service. This wrapper runs the same official
+application image for database migrations, the web interface, and the background worker. PostgreSQL
+and Redis are private to the service.
 
-## Build and sideload a candidate
+## Install the testing prerelease
 
-1. Install Start CLI 3.0.0, Docker Engine 28.1 or later, Node.js, npm, Make, and jq following the
-   [StartOS packaging setup](https://docs.start9.com/packaging/environment-setup.html).
-2. From a new parent directory, run `start-cli s9pk init-workspace` and clone this package
-   repository inside it. In [startos/release.ts](startos/release.ts), set the application tag and
-   digest to the same
-   immutable upstream release's public OCI index. Obtain both from the app release's **Publish
-   stable OCI index** Actions summary. Update the StartOS version in
-   [startos/index.ts](startos/index.ts) to the application version plus a StartOS package revision.
-   Keep the service ID, data volumes, and version history stable across releases.
-3. Run `npm ci`, `npx tsc --noEmit`, and `make`. The two architecture-specific artifacts are
-   `smartflowsocial_x86_64.s9pk` and `smartflowsocial_aarch64.s9pk`.
-4. Sign each final artifact using a protected package signing identity with
-   `start-cli --id-key-path /path/to/identity s9pk sign <file.s9pk>`. Verify the signer fingerprint,
-   record SHA-256 checksums, and publish the signing public key via a trusted project channel.
-5. On a disposable StartOS device choose **Sideload** in the top navigation. Select the matching
-   `.s9pk`, verify the package's signing identity, install, and start SmartFlowSocial. Follow the
-   [platform qualification procedure](https://github.com/smartflowsocial/smartflowsocial/blob/main/docs/getting-started/native-packages.md).
+The signed packages target StartOS 0.4.3. AMD64 and ARM64 package builds passed. Full StartOS
+runtime qualification is pending. Use a disposable installation or test data, and keep a backup
+before testing on a server you use.
 
-## Distribution
+1. Open [GitHub Releases](https://github.com/smartflowsocial/smartflowsocial-startos/releases).
+   Download the `x86_64` file for AMD64 or the `aarch64` file for ARM64, along with `SHA256SUMS`.
+   Run `shasum -a 256 <downloaded-file.s9pk>` or `sha256sum <downloaded-file.s9pk>` and compare
+   the result with the matching line in `SHA256SUMS`.
+2. Consult the project's [testing signing public key](signing/testing-public-key.pem). Verify the
+   key in the **Signed by** details in the sideload preview. To trust it for testing, use
+   **System → Trusted Keys**. See the [StartOS sideloading guide](https://docs.start9.com/start-os/0.4.3.x/sideloading.html).
+3. Select **Sideload** in StartOS, upload the matching package, and select **Install**. Start the
+   service and check that its web and worker health checks pass.
+4. Open the **SmartFlowSocial** interface over trusted HTTPS. Use a disposable NIP-07 or NIP-46
+   signer and an isolated relay when testing signed publishing.
 
-After runtime qualification, attach the signed `.s9pk` files and checksums to an immutable package
-release here. Users can follow the same [StartOS sideload flow](https://docs.start9.com/start-os/0.4.3.x/sideloading.html)
-without a separate registry. Record the SmartFlowSocial tag, commit, image index digest, and package
-signer in the package release notes.
+StartOS generates the installation secrets. The service uses self-hosted mode and needs no
+SmartFlowSocial account. Use **Configure optional integrations** in the service actions to set
+optional endpoints or credentials. Blossom, Blastr, and Lightning wallets are optional.
 
-The [Start9 Community Registry submission process](https://docs.start9.com/packaging/publishing.html)
-starts by emailing the public package repository and qualification evidence to Start9. Follow their
-community-beta review and promotion flow for later releases.
+## Backup and update
+
+Use StartOS native backups for the service. The package backs up the PostgreSQL database and the
+Redis and configuration volumes. Keep the backup encryption password and test restores on a
+disposable StartOS installation before relying on them.
+
+Before sideloading a newer package, take a fresh backup and read the package release notes.
+Sideload checks the service ID and offers **Update** for eligible versions. This first testing
+release has no previously published package to upgrade from. Keep test data backed up and follow
+the next release's instructions before moving it forward.
+
+## Build and qualify a package
+
+1. Set up [StartOS packaging](https://docs.start9.com/packaging/environment-setup.html) and clone
+   this repository inside a parent initialized with `start-cli s9pk init-workspace`.
+2. Update the application tag and digest together in [startos/release.ts](startos/release.ts)
+   using the upstream release's **Publish stable OCI index** Actions summary. Update the StartOS
+   package version in [startos/index.ts](startos/index.ts). Preserve the service ID, volumes, and
+   version history.
+3. Run `npm ci`, `npx tsc --noEmit`, and `make`. Sign the final architecture-specific files with
+   `start-cli --id-key-path /path/to/identity s9pk sign <file.s9pk>`.
+4. Follow the [platform qualification procedure](https://github.com/smartflowsocial/smartflowsocial/blob/main/docs/getting-started/native-packages.md)
+   on disposable StartOS installations before publishing a stable package. Record the upstream
+   commit, OCI index digest, package revision, checksums, and signing key with the release.
+
+The [Start9 Community Registry](https://docs.start9.com/packaging/publishing.html) reviews qualified
+packages through an email submission and the community-beta pipeline. GitHub Releases provides the
+testing downloads.
