@@ -74,6 +74,21 @@ measure() {
     sed -E 's/"container_id":"[^"]+",//'
 }
 
+verify_relay_delivery() {
+  local relay_pid
+  fixture relay > relay-events.log 2>&1 &
+  relay_pid=$!
+  published() { fixture published > published.json 2>/dev/null; }
+  wait_for 100 published
+  sleep 5
+  fixture finish >/dev/null
+  wait "$relay_pid"
+  jq -r '.items[].event' published.json | sort > expected-events
+  awk '/^EVENT [0-9a-f]{64}$/ {print $2}' relay-events.log | sort > received-events
+  cmp expected-events received-events
+  browser published
+}
+
 # Require the dedicated offline fixture, never a personal device.
 test "$SFS_HOST" = sfs-test-arm.local || test "$SFS_HOST" = sfs-test-x86.local
 test "$(guest hostname)" = "${SFS_HOST%.local}"
@@ -104,14 +119,14 @@ if test "$SFS_ARCH" = x86_64; then node "$root/remote-signer.mjs"; fi
 
 echo 'Idle service and whole-guest sample'
 measure
-browser configure
+SFS_CONFIG_PRIVATE="${SFS_BACKUP_ONLY:-}" browser configure
 wait_for 30 worker_ready
 export SFS_BACKUP_NAME="SFS-release-qualification-$(date +%s)"
 guest "start-cli backup target create '$SFS_BACKUP_NAME' local" >/dev/null
 target=$(guest 'start-cli backup target list --format json' |
   jq -er --arg name "$SFS_BACKUP_NAME" 'to_entries[] | select(.value.name==$name) | .key')
 if test "${SFS_BACKUP_ONLY:-}" = 1; then
-  due=$(node -p 'Date.now()+420000')
+  due=$(node -p 'Date.now()+245000')
   fixture seed "$due" > pending-before.json
   backup
   echo 'Verified a completed SmartFlowSocial backup on the signed revision.'
@@ -125,6 +140,11 @@ if test "${SFS_BACKUP_ONLY:-}" = 1; then
   cmp pending-before.json restored.json
   browser session
   echo 'Native restoration preserved the revision, signed schedules, drafts, queue, template, Redis jobs, secrets, and signed session.'
+  verify_relay_delivery
+  jq -S 'del(.items[].state)' pending-before.json > expected-identity.json
+  jq -S 'del(.items[].state)' published.json > published-identity.json
+  cmp expected-identity.json published-identity.json
+  echo 'Both future-due signed events survived the native restore and reached the isolated relay once each.'
   exit
 fi
 due=$(node -p 'Date.now()+190000')
@@ -142,20 +162,10 @@ fixture pending > pending-after.json
 cmp pending-before.json pending-after.json
 browser session
 guest 'start-cli package logs smartflowsocial --limit 130' | grep -m1 'No pending migrations to apply' >/dev/null
-fixture relay > relay-events.log 2>&1 &
-relay_pid=$!
 echo 'Service and guest sample while scheduled publishing is pending'
 measure
-published() { fixture published > published.json 2>/dev/null; }
-wait_for 80 published
-sleep 5
-fixture finish >/dev/null
-wait "$relay_pid"
-jq -r '.items[].event' published.json | sort > expected-events
-awk '/^EVENT [0-9a-f]{64}$/ {print $2}' relay-events.log | sort > received-events
-cmp expected-events received-events
+verify_relay_delivery
 echo 'Both pending signed events survived the upgrade and reached the isolated relay once.'
-browser published
 backup
 echo 'Native backup of the upgraded package completed.'
 guest 'start-cli package uninstall smartflowsocial'
