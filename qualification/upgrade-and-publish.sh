@@ -47,14 +47,24 @@ fixture() {
   guest "start-cli package exec --name app-sub --timeout-secs 320 --stdin \"\$(cat /tmp/sfs-scheduled-fixture.mjs)\" smartflowsocial node --input-type=module - $1 $(cat publishing-key) ${2:-0}"
 }
 backup_report() {
-  guest 'start-cli backup history list --limit 1 --format json' |
-    jq -e --arg target "$target" '.runs[0] | select(.targetId == $target and .completedAt != null) |
+  guest 'start-cli backup history list --limit 4 --format json' |
+    jq -e --arg target "$target" --arg previous "$prior_backup" '.runs[] |
+      select(.targetId == $target and .id != $previous and .completedAt != null) |
       .report | select(.server.error == null and (.packages.smartflowsocial | type == "object" and .error == null))' >/dev/null
+}
+settled_stop() {
+  guest 'start-cli db dump --include /packageData/smartflowsocial/statusInfo --format json' |
+    jq -e '.value.packageData.smartflowsocial.statusInfo | .desired.main == "stopped" and .started == null and .error == null' >/dev/null
 }
 backup() {
   browser stop
+  wait_for 20 settled_stop
+  prior_backup=$(guest 'start-cli backup history list --limit 1 --format json' | jq -r '.runs[0].id // ""')
   guest "start-cli backup create --package-ids smartflowsocial '$target' '$(cat fixture-password)'" >/dev/null
-  wait_for 16 backup_report
+  if ! wait_for 25 backup_report; then
+    guest 'start-cli backup history list --limit 1 --format json' | jq '.runs[0].report'
+    return 1
+  fi
 }
 ready_app() {
   bind_app && health
@@ -68,7 +78,9 @@ measure() {
 test "$SFS_HOST" = sfs-test-arm.local || test "$SFS_HOST" = sfs-test-x86.local
 test "$(guest hostname)" = "${SFS_HOST%.local}"
 test "$(guest uname -m)" = "$SFS_ARCH"
-test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = 1.0.2:0
+expected_initial=1.0.2:0
+if test "${SFS_BACKUP_ONLY:-}" = 1; then expected_initial=1.0.2:1; fi
+test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = "$expected_initial"
 test -f publishing-key || openssl rand -hex 32 > publishing-key
 test -f fixture-password
 copy "$root/scheduled-fixture.mjs" /tmp/sfs-scheduled-fixture.mjs
@@ -98,6 +110,23 @@ export SFS_BACKUP_NAME="SFS-release-qualification-$(date +%s)"
 guest "start-cli backup target create '$SFS_BACKUP_NAME' local" >/dev/null
 target=$(guest 'start-cli backup target list --format json' |
   jq -er --arg name "$SFS_BACKUP_NAME" 'to_entries[] | select(.value.name==$name) | .key')
+if test "${SFS_BACKUP_ONLY:-}" = 1; then
+  due=$(node -p 'Date.now()+420000')
+  fixture seed "$due" > pending-before.json
+  backup
+  echo 'Verified a completed SmartFlowSocial backup on the signed revision.'
+  guest 'start-cli package uninstall smartflowsocial'
+  browser restore
+  test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = 1.0.2:1
+  guest 'start-cli package start smartflowsocial'
+  wait_for 30 worker_ready
+  wait_for 20 ready_app >/dev/null
+  fixture pending > restored.json
+  cmp pending-before.json restored.json
+  browser session
+  echo 'Native restoration preserved the revision, signed schedules, drafts, queue, template, Redis jobs, secrets, and signed session.'
+  exit
+fi
 due=$(node -p 'Date.now()+190000')
 fixture seed "$due" > pending-before.json
 backup
