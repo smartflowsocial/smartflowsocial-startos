@@ -2,7 +2,8 @@ import { integrations, readSecrets } from './config'
 import { sdk } from './sdk'
 
 export const port = 3000
-const postgresData = '/var/lib/postgresql/data'
+export const postgresMount = '/var/lib/postgresql/data'
+export const postgresSubpath = '/pgdata'
 
 export const main = sdk.setupMain(async ({ effects }) => {
   const secrets = await readSecrets()
@@ -32,7 +33,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     sdk.Mounts.of().mountVolume({
       volume: sdk.volumes.postgres,
       subpath: null,
-      mountpoint: postgresData,
+      mountpoint: postgresMount,
       readonly: false,
     }),
     'postgres-sub',
@@ -79,7 +80,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
           'listen_addresses=127.0.0.1',
         ]),
         env: {
-          PGDATA: postgresData,
+          PGDATA: postgresMount + postgresSubpath,
           POSTGRES_USER: 'smartflow',
           POSTGRES_DB: 'smartflow',
           POSTGRES_PASSWORD: secrets.databasePassword,

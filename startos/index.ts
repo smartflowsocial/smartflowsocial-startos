@@ -5,7 +5,7 @@ import {
   VersionInfo,
 } from '@start9labs/start-sdk'
 import { configureIntegrations, readSecrets, seedSecrets } from './config'
-import { port } from './main'
+import { port, postgresMount, postgresSubpath } from './main'
 import { manifest as sdkManifest } from './manifest'
 import { sdk } from './sdk'
 
