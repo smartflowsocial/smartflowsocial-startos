@@ -63,29 +63,31 @@ for step in $(seq 1 40); do
   sleep 5
 done
 "${setup[@]}" setup complete > complete.json
-printf 'eject -f osiso\n' | socat - UNIX-CONNECT:monitor >/dev/null
+jq -er .rootCa complete.json > root-ca.pem
+printf '%s\n' '127.0.0.1 sfs-test-x86.local' | sudo tee -a /etc/hosts >/dev/null
 "${setup[@]}" setup exit || true
+sleep 12
+printf 'eject -f osiso\nsystem_reset\n' | socat - UNIX-CONNECT:monitor >/dev/null
 echo 'StartOS setup completed and was requested to boot from its VM data disk'
 for step in $(seq 1 36); do
-  if curl -ksS --max-time 2 https://127.0.0.1:48443/ -o /dev/null; then break; fi
+  if curl -sS --max-time 2 --cacert root-ca.pem https://sfs-test-x86.local:48443/ -o /dev/null; then break; fi
   sleep 5
 done
-# This bootstraps the local VM only. Application TLS qualification requires a CA and the interface hostname.
-./start-cli --insecure -c "$PWD/cli.yaml" -H https://127.0.0.1:48443 state >/dev/null
+printf "{}\n" > cli.yaml
 expect <<'EXP'
 set timeout 45
 log_user 0
 set pwfile [open fixture-password r]
 set password [string trim [read $pwfile]]
 close $pwfile
-spawn ./start-cli --insecure -c "$env(PWD)/cli.yaml" -H https://127.0.0.1:48443 auth login
+spawn ./start-cli --root-ca root-ca.pem -c "$env(PWD)/cli.yaml" -H https://sfs-test-x86.local:48443 auth login
 expect {
   -re {(?i)password:} { send -- "$password\r"; exp_continue }
   eof { exit [lindex [wait] 3] }
   timeout { exit 1 }
 }
 EXP
-host=(./start-cli --insecure -c "$PWD/cli.yaml" -H https://127.0.0.1:48443)
+host=(./start-cli --root-ca root-ca.pem -c "$PWD/cli.yaml" -H https://sfs-test-x86.local:48443)
 "${host[@]}" server trusted-keys add --name 'SmartFlowSocial testing' -- "$(cat testing-public-key.pem)" >/dev/null
 "${host[@]}" package install --sideload smartflowsocial-v1.0.2-test.1-x86_64.s9pk
 "${host[@]}" package start smartflowsocial
