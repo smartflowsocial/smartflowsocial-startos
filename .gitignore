@@ -1,0 +1,4 @@
+node_modules/
+.startos/
+*.s9pk
+javascript/
