@@ -11,17 +11,12 @@ import { sdk } from './sdk'
 
 export { main } from './main'
 
-const initial = VersionInfo.of({
-  version: '1.0.2:0',
-  releaseNotes: { en_US: 'Initial SmartFlowSocial package.' },
-  migrations: { up: async () => {}, down: IMPOSSIBLE },
-})
 const current = VersionInfo.of({
   version: '1.0.2:1',
   releaseNotes: { en_US: 'Preserves the initial installation and adds an opt-in for private Nostr relays.' },
   migrations: { up: async () => {}, down: IMPOSSIBLE },
 })
-const versionGraph = VersionGraph.of({ current, other: [initial] })
+const versionGraph = VersionGraph.of({ current, other: [] })
 const dependencies = sdk.Dependencies.of()
 export const actions = sdk.Actions.of().addAction(configureIntegrations)
 
