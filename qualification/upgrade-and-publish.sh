@@ -114,8 +114,8 @@ wait "$relay_pid"
 jq -r '.items[].event' published.json | sort > expected-events
 awk '/^EVENT [0-9a-f]{64}$/ {print $2}' relay-events.log | sort > received-events
 cmp expected-events received-events
-browser published
 echo 'Both pending signed events survived the upgrade and reached the isolated relay once.'
+browser published
 backup
 echo 'Native backup of the upgraded package completed.'
 guest 'start-cli package stop smartflowsocial'

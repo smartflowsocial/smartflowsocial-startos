@@ -38,16 +38,18 @@ try {
     await page.getByRole('button', { name: 'Submit', exact: true }).filter({ visible: true }).last().waitFor({ state: 'hidden' })
     console.log('Saved optional configuration with no hosted credentials.')
   } else if (reusingSession) {
-    await page.goto(app + '/dashboard/published', { waitUntil: 'domcontentloaded' })
+    const published = await page.goto(app + '/dashboard/published', { waitUntil: 'domcontentloaded' })
     assert.match(page.url(), /\/dashboard\/published/)
     if (phase === 'published') {
-      await page.getByText('StartOS pending event through upgrade', { exact: false }).first().waitFor()
-      await page.getByText('StartOS second pending event through upgrade', { exact: false }).first().waitFor()
+      // The Published table can truncate a caption. Both complete records are in its loader response.
+      const publishedData = await published.text()
+      assert.ok(publishedData.includes('StartOS pending event through upgrade'))
+      assert.ok(publishedData.includes('StartOS second pending event through upgrade'))
     }
     const result = await page.goto(app + '/dashboard/analytics?view=publishing', { waitUntil: 'domcontentloaded' })
     assert.equal(result?.status(), 200)
     assert.match(page.url(), /\/dashboard\/analytics/)
-    await page.getByText('Publishing', { exact: false }).first().waitFor()
+    await page.getByText('Publishing & distribution', { exact: true }).waitFor()
     console.log('Existing signed session, published-post view, and Publishing Analytics passed.')
   } else {
     const key = Buffer.from(readFileSync(trial + '/publishing-key', 'utf8').trim(), 'hex')
