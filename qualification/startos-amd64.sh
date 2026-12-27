@@ -14,10 +14,7 @@ iso_pid=$!
 curl -fsSL --retry 2 -o start-cli https://github.com/Start9Labs/start-technologies/releases/download/start-cli/v3.0.0/start-cli_x86_64-linux
 echo '289c76f8d6c6917774d7835befc2d1d6d10b7ca455b0fbc26f6467d4bda086f6  start-cli' | sha256sum -c
 chmod 700 start-cli
-gh release download v1.0.2-test.1 --repo "$GITHUB_REPOSITORY" \
-  --pattern '*x86_64.s9pk' --pattern testing-public-key.pem
-gh release download v1.0.2_1 --repo "$GITHUB_REPOSITORY" \
-  --pattern '*x86_64.s9pk' --pattern SHA256SUMS --pattern signing-public-key.pem
+cp "$RUNNER_TEMP"/sfs-startos-releases/* .
 sha256sum -c --ignore-missing SHA256SUMS
 echo '9e6f3e7f1092e32f7f2a566b4f5fb9321f8b1197ae894e73403dadb3633789ad  smartflowsocial-v1.0.2-test.1-x86_64.s9pk' | sha256sum -c
 wait "$iso_pid"

@@ -58,7 +58,13 @@ try {
     })
     await page.goto(app + '/login', { waitUntil: 'domcontentloaded' })
     assert.equal(await page.evaluate(() => window.isSecureContext), true)
-    await page.getByRole('button', { name: 'Browser Extension' }).click()
+    const extension = page.getByRole('button', { name: 'Browser Extension' })
+    try {
+      await extension.click({ timeout: 10000 })
+    } catch {
+      await page.reload({ waitUntil: 'domcontentloaded' })
+      await extension.click({ timeout: 20000 })
+    }
     const followup = page.getByText('Continue with extension', { exact: false }).first()
     await page.waitForTimeout(1500)
     if (await followup.isVisible()) await followup.click()
