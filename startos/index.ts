@@ -51,8 +51,8 @@ const { createBackup, restoreInit } = sdk.setupBackups(async () =>
   sdk.Backups.withPgDump({
     imageId: 'postgres',
     dbVolume: 'postgres',
-    mountpoint: '/var/lib/postgresql/data',
-    pgdataPath: '',
+    mountpoint: postgresMount,
+    pgdataPath: postgresSubpath,
     database: 'smartflow',
     user: 'smartflow',
     password: async () => (await readSecrets()).databasePassword,
