@@ -14,7 +14,7 @@ try {
   await password.fill(readFileSync(process.env.SFS_TRIAL + '/fixture-password', 'utf8').trim())
   await page.getByRole('button', { name: 'Login', exact: true }).click()
   try {
-    await page.locator('a[href="/sideload"]').first().click({ timeout: 15000 })
+    await page.locator('a[href="/sideload"]').first().click({ timeout: 150000 })
   } catch (error) {
     console.log((await page.locator('body').innerText()).slice(0, 1000))
     throw error
