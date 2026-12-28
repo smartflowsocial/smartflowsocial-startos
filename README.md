@@ -6,6 +6,11 @@ package includes PostgreSQL and Redis and needs no separate StartOS services. St
 the web interface on port `3000` over HTTPS. PostgreSQL (`5432`) and Redis (`6379`) use
 package loopback. Both metrics ports (`3010` and `3011`) stay inside the package.
 
+> **Security update.** StartOS packages built with SmartFlowSocial v1.0.2 or earlier are affected
+> by a critical sign-in vulnerability. While a signed replacement is being qualified, keep an
+> existing installation behind your private ingress controls and preserve its data and backups.
+> See the [security advisory and operator guidance](https://github.com/smartflowsocial/smartflowsocial/security/advisories/GHSA-qf5c-3v7x-jh6r).
+
 ## Install from GitHub Releases
 
 Choose the release for your StartOS version and CPU. Its notes identify the upstream application,
