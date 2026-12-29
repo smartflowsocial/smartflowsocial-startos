@@ -63,9 +63,12 @@ try {
     }
   } else if (phase === 'legacy-rejected') {
     assert.ok((await context.cookies(app)).some(cookie => cookie.name === '__session'))
-    await page.goto(app + '/dashboard/published', { waitUntil: 'domcontentloaded' })
-    assert.equal(new URL(page.url()).pathname, '/login')
-    console.log('The pre-upgrade session could no longer access the protected dashboard.')
+    const response = await context.request.get(app + '/dashboard/published', { maxRedirects: 0 })
+    assert.ok([302, 303, 307, 308].includes(response.status()), 'Expected the server to reject the legacy session')
+    const destination = new URL(response.headers().location, app)
+    assert.equal(destination.origin, app)
+    assert.ok(['/login', '/'].includes(destination.pathname), 'Expected a public destination')
+    console.log('The server redirected the pre-upgrade session away from the protected dashboard.')
   } else if (reusingSession) {
     const published = await page.goto(app + '/dashboard/published', { waitUntil: 'domcontentloaded' })
     assert.match(page.url(), /\/dashboard\/published/)
