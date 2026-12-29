@@ -148,9 +148,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
         '-q',
         '-O',
         '/dev/null',
-        '--header',
-        `Authorization: Bearer ${secrets.metricsToken}`,
-        'http://127.0.0.1:3011/metrics',
+        'http://127.0.0.1:3011/healthcheck',
       ]),
       requires: ['web'],
     })

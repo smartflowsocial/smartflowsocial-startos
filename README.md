@@ -7,7 +7,7 @@ the web interface on port `3000` over HTTPS. PostgreSQL (`5432`) and Redis (`637
 package loopback. Both metrics ports (`3010` and `3011`) stay inside the package.
 
 > **Security update.** Upgrade StartOS installations built with SmartFlowSocial v1.0.2 or earlier
-> to the [signed v1.0.5_0 package](https://github.com/smartflowsocial/smartflowsocial-startos/releases/tag/v1.0.5_0).
+> to the [latest signed stable package](https://github.com/smartflowsocial/smartflowsocial-startos/releases/latest).
 > Back up the service, then use **Update** to preserve its data and installation secrets. Users
 > sign in again after upgrading from an affected version.
 > [Sign-in advisory and operator guidance](https://github.com/smartflowsocial/smartflowsocial/security/advisories/GHSA-qf5c-3v7x-jh6r)
@@ -38,7 +38,7 @@ The default keeps private relay addresses blocked. Blossom and Lightning wallets
 
 ## Qualification
 
-The [v1.0.5_0 release](https://github.com/smartflowsocial/smartflowsocial-startos/releases/tag/v1.0.5_0)
+The [stable security replacement](https://github.com/smartflowsocial/smartflowsocial-startos/releases/latest)
 records the exact application revision, image digest, package checksums and signed AMD64 and ARM64
 qualification. Both isolated StartOS 0.4.3 environments checked the upgrade from v1.0.2_1, legacy
 session rejection, fresh NIP-07 and NIP-46 sign-in, preserved data and schedules, delivery to an
