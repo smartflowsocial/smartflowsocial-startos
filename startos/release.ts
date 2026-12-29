@@ -1,7 +1,7 @@
 // Populate this reference with the immutable public OCI index before publishing.
-export const applicationTag = 'v1.0.4'
+export const applicationTag = 'v1.0.5'
 const applicationDigest =
-  'sha256:aed995ddc59dad4b5261134b50c7de57730aedf34867521829565bbb5a3f600a'
+  'sha256:8fb11af050151b73a3213637ac6313e2d10a6ecc51b64edc8112c877fc42f36b'
 if (!/^sha256:[0-9a-f]{64}$/.test(applicationDigest)) {
   throw new Error(
     'Set the qualified SmartFlowSocial OCI index digest in startos/release.ts',
