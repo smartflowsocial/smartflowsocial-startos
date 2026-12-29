@@ -25,7 +25,7 @@ bind_app() {
     printf 'hostfwd_add vmnet tcp:127.0.0.1:%s-:%s\n' "$SFS_APP_PORT" "$SFS_APP_PORT" | monitor >/dev/null
   fi
 }
-source_commit=6eb5d80ec54dba1a2d8e576806ac49ac46620fd5
+source_commit=503d517cfb8eb6714b647ea1f79cab88c8444255
 health() {
   curl --noproxy '*' -fsS --max-time 4 --cacert root-ca.pem --resolve "$SFS_HOST:$SFS_APP_PORT:127.0.0.1" \
     -H 'Accept: application/json' "https://$SFS_HOST:$SFS_APP_PORT/healthcheck" |
@@ -98,7 +98,7 @@ verify_relay_delivery() {
 test "$SFS_HOST" = sfs-test-arm.local || test "$SFS_HOST" = sfs-test-x86.local
 test "$(guest hostname)" = "${SFS_HOST%.local}"
 test "$(guest uname -m)" = "$SFS_ARCH"
-test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = 1.0.2:1
+test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = 1.0.6:0
 [[ "$SFS_FINAL_SHA256" =~ ^[a-f0-9]{64}$ ]]
 test -f publishing-key || openssl rand -hex 32 > publishing-key
 test -f fixture-password
@@ -108,8 +108,8 @@ test "$(guest 'sha256sum /tmp/sfs-final-revision.s9pk' | awk '{print $1}')" = "$
 if guest 'start-cli server trusted-keys list --format json' |
     jq -e 'any(.[]; .name == "SmartFlowSocial")' >/dev/null; then
   cmp <(guest 'start-cli server trusted-keys list --format json' |
-    jq -r '.[] | select(.name == "SmartFlowSocial") | .publicKey' |
-    openssl pkey -pubin -outform DER) <(openssl pkey -pubin -in "$SFS_PUBLIC_KEY" -outform DER)
+    jq -jr '.[] | select(.name == "SmartFlowSocial") | .publicKey' |
+    openssl base64 -d -A) <(openssl pkey -pubin -in "$SFS_PUBLIC_KEY" -outform DER)
 else
   guest "start-cli server trusted-keys add --name SmartFlowSocial -- '$(cat "$SFS_PUBLIC_KEY")'" >/dev/null
 fi
@@ -133,13 +133,13 @@ export SFS_BACKUP_NAME="SFS-release-qualification-$(date +%s)"
 guest "start-cli backup target create '$SFS_BACKUP_NAME' local" >/dev/null
 target=$(guest 'start-cli backup target list --format json' |
   jq -er --arg name "$SFS_BACKUP_NAME" 'to_entries[] | select(.value.name==$name) | .key')
-due=$(node -p 'Date.now()+215000')
+due=$(node -p 'Date.now()+300000')
 fixture seed "$due" > pending-before.json
 backup
-echo 'Native backup of the affected v1.0.2:1 package with pending jobs completed.'
+echo 'Native backup of v1.0.6:0 with legacy profile and pending jobs completed.'
 guest 'start-cli package install --sideload /tmp/sfs-final-revision.s9pk'
-test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = 1.0.6:0
-source_commit=503d517cfb8eb6714b647ea1f79cab88c8444255
+test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = 1.0.7:0
+source_commit=$SFS_V107_SOURCE
 echo 'StartOS accepted the upgrade under the trusted project key.'
 guest 'start-cli package start smartflowsocial'
 wait_for 30 worker_ready
@@ -148,7 +148,9 @@ wait_for 30 worker_ready
 wait_for 20 ready_app >/dev/null
 fixture pending > pending-after.json
 cmp pending-before.json pending-after.json
-browser legacy-rejected
+echo 'Migration dropped the pairing column and preserved the wallet fixture, draft, queue, template and signed events.'
+browser session
+echo 'Previously verified browser session survived the upgrade.'
 browser signin
 node "$root/remote-signer.mjs"
 verify_relay_delivery
@@ -157,7 +159,7 @@ backup
 echo 'Native backup of the upgraded package completed.'
 guest 'start-cli package uninstall smartflowsocial'
 browser restore
-test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = 1.0.6:0
+test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = 1.0.7:0
 guest 'start-cli package start smartflowsocial'
 wait_for 30 worker_ready
 wait_for 20 ready_app >/dev/null
@@ -172,7 +174,7 @@ wait_for 20 settled_stop
 guest 'start-cli package uninstall smartflowsocial'
 wait_for 20 absent_app
 guest 'start-cli package install --sideload /tmp/sfs-final-revision.s9pk'
-test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = 1.0.6:0
+test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = 1.0.7:0
 guest 'start-cli package start smartflowsocial'
 wait_for 30 worker_ready
 wait_for 20 ready_app

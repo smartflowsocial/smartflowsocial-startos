@@ -55,7 +55,16 @@ if (mode === 'relay') {
     const existing = await prisma.user.findFirst({ where: { npub: { in: [pubkey] } } })
     assert.ok(existing, 'Create the fixture account using browser sign-in first')
     const userId = existing.id
+    const [{ legacy }] = await prisma.$queryRaw`
+      SELECT EXISTS (SELECT FROM information_schema.columns WHERE
+        table_schema = current_schema() AND table_name = 'User'
+        AND column_name = 'primarySignerProfile') AS legacy
+    `;
+    assert.equal(legacy, mode === 'seed', 'Expected legacy column only on the baseline');
     if (mode === 'seed') {
+      const fixtureProfile = JSON.stringify({ type: 'nip46', method: 'bunker_input', bunkerInput:'bunker://fixture.invalid?secret=disposable' });
+      await prisma.$executeRaw`UPDATE "User" SET "primarySignerProfile" = ${fixtureProfile}::jsonb,
+        "encryptedNwc" = 'disposable-wallet-ciphertext' WHERE id = ${userId}`;
       await prisma.user.update({
         where: { id: userId },
         data: { isEnabled: true, publishRelaySource: 'app', userRelays: [relay] },
@@ -78,6 +87,8 @@ if (mode === 'relay') {
         })
       }
     }
+    const wallet = await prisma.user.findUniqueOrThrow({ where:{id:userId}, select:{encryptedNwc:true} });
+    assert.equal(wallet.encryptedNwc, 'disposable-wallet-ciphertext');
     const queues = await prisma.queueType.findMany({ where: { userId, name: queueName }, select: { id: true } })
     assert.equal(queues.length, 1)
     assert.equal(await redis.get('sfs-startos-qualification-queue'), queues[0].id)

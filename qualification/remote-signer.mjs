@@ -56,6 +56,7 @@ try {
     })
   })
   await page.goto(url + '/login', { waitUntil: 'domcontentloaded' })
+  if (new URL(page.url()).pathname !== '/login') await page.goto(url, { waitUntil: 'domcontentloaded' })
   assert.equal(await page.evaluate(() => window.isSecureContext), true)
   await page.getByRole('button',{name:'Remote Signer'}).click({timeout:25000})
   const bunker = 'bunker://'+signerPubkey+'?relay='+encodeURIComponent(relay)
