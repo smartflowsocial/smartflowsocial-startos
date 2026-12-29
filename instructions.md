@@ -12,6 +12,11 @@ start in order. Check the service's health and logs when startup is incomplete.
 object storage, or Blastr endpoints and credentials. These settings are optional. A compatible
 Blossom provider and NWC wallet can be selected in the SmartFlowSocial settings.
 
+If your Blossom provider serves blobs from a separate HTTPS CDN, set **Blossom upload base to
+CDN base mappings** as `https://upload.example=https://media.example`. Separate multiple
+mappings with commas. Uploaded Blossom blobs can be retrieved by anyone who has their URL,
+including before a scheduled post is published.
+
 Use StartOS **System → Backups** to back up or restore the service. Backups preserve the PostgreSQL
 data, Redis jobs, and installation configuration. A test restore needs isolated relay and payment
 traffic until you have reviewed pending jobs. Back up your external media separately.

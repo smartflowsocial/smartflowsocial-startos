@@ -57,6 +57,7 @@ const fields = {
   STORAGE_REGION: text('Object storage region'),
   STORAGE_BUCKET: text('Object storage bucket'),
   STORAGE_CDN_URL: text('Object storage public HTTPS base URL'),
+  BLOSSOM_COMPAT_CDN_BASES: text('Blossom upload base to CDN base mappings'),
   BLASTR_ADMIN_URL: text('Blastr HTTPS base URL'),
   BLASTR_ADMIN_API_TOKEN: text('Blastr admin API token', true),
 }
