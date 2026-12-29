@@ -7,8 +7,10 @@ the web interface on port `3000` over HTTPS. PostgreSQL (`5432`) and Redis (`637
 package loopback. Both metrics ports (`3010` and `3011`) stay inside the package.
 
 > **Security update.** StartOS packages built with SmartFlowSocial v1.0.2 or earlier are affected
-> by a critical sign-in vulnerability. While a signed replacement is being qualified, keep an
-> existing installation behind your private ingress controls and preserve its data and backups.
+> by a critical sign-in vulnerability. A patched, signed StartOS package is pending qualification.
+> Keep an existing installation behind private ingress controls and preserve its data and backups.
+> For a new installation, use the [current patched Docker release](https://github.com/smartflowsocial/smartflowsocial/releases/latest)
+> or the [Umbrel community release](https://github.com/smartflowsocial/smartflowsocial-umbrel/releases/latest).
 > See the [security advisory and operator guidance](https://github.com/smartflowsocial/smartflowsocial/security/advisories/GHSA-qf5c-3v7x-jh6r).
 
 ## Install from GitHub Releases
@@ -36,9 +38,10 @@ The default keeps private relay addresses blocked. Blossom and Lightning wallets
 
 ## Qualification
 
-See the [stable release](https://github.com/smartflowsocial/smartflowsocial-startos/releases/latest)
-for the supported StartOS version, signed packages, and checksums. Both architectures used
-virtual machines with native CPU execution. Tests used disposable signers and an isolated relay.
+The [v1.0.2_1 release](https://github.com/smartflowsocial/smartflowsocial-startos/releases/tag/v1.0.2_1)
+contains the prior qualification record and checksums for the superseded package. The environments
+below used native CPU execution, disposable signers and an isolated relay. Qualification evidence
+for the patched release will appear with its signed packages.
 
 | Architecture | StartOS environment | Service memory, idle / pending jobs | Whole-guest CPU, idle / pending jobs |
 | --- | --- | ---: | ---: |
