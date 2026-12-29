@@ -6,19 +6,19 @@ package includes PostgreSQL and Redis and needs no separate StartOS services. St
 the web interface on port `3000` over HTTPS. PostgreSQL (`5432`) and Redis (`6379`) use
 package loopback. Both metrics ports (`3010` and `3011`) stay inside the package.
 
-> **Security update.** StartOS packages built with SmartFlowSocial v1.0.2 or earlier are affected
-> by a critical sign-in vulnerability. A patched, signed StartOS package is pending qualification.
-> Keep an existing installation behind private ingress controls and preserve its data and backups.
-> For a new installation, use the [current patched Docker release](https://github.com/smartflowsocial/smartflowsocial/releases/latest)
-> or the [Umbrel community release](https://github.com/smartflowsocial/smartflowsocial-umbrel/releases/latest).
-> See the [security advisory and operator guidance](https://github.com/smartflowsocial/smartflowsocial/security/advisories/GHSA-qf5c-3v7x-jh6r).
+> **Security update.** Upgrade StartOS installations built with SmartFlowSocial v1.0.2 or earlier
+> to the [signed v1.0.5_0 package](https://github.com/smartflowsocial/smartflowsocial-startos/releases/tag/v1.0.5_0).
+> Back up the service, then use **Update** to preserve its data and installation secrets. Users
+> sign in again after upgrading from an affected version.
+> [Sign-in advisory and operator guidance](https://github.com/smartflowsocial/smartflowsocial/security/advisories/GHSA-qf5c-3v7x-jh6r)
+
 
 ## Install from GitHub Releases
 
 Choose the release for your StartOS version and CPU. Its notes identify the upstream application,
 public OCI index, wrapper revision, and qualification results.
 
-1. Open [GitHub Releases](https://github.com/smartflowsocial/smartflowsocial-startos/releases).
+1. Open the [latest stable StartOS release](https://github.com/smartflowsocial/smartflowsocial-startos/releases/latest).
    Download the `x86_64` file for AMD64 or the `aarch64` file for ARM64, along with `SHA256SUMS`.
    Run `shasum -a 256 <downloaded-file.s9pk>` or `sha256sum <downloaded-file.s9pk>` and compare
    the result with the matching line in `SHA256SUMS`.
@@ -38,33 +38,14 @@ The default keeps private relay addresses blocked. Blossom and Lightning wallets
 
 ## Qualification
 
+The [v1.0.5_0 release](https://github.com/smartflowsocial/smartflowsocial-startos/releases/tag/v1.0.5_0)
+records the exact application revision, image digest, package checksums and signed AMD64 and ARM64
+qualification. Both isolated StartOS 0.4.3 environments checked the upgrade from v1.0.2_1, legacy
+session rejection, fresh NIP-07 and NIP-46 sign-in, preserved data and schedules, delivery to an
+isolated relay, and native backup restoration.
+
 The [v1.0.2_1 release](https://github.com/smartflowsocial/smartflowsocial-startos/releases/tag/v1.0.2_1)
-contains the prior qualification record and checksums for the superseded package. The environments
-below used native CPU execution, disposable signers and an isolated relay. Qualification evidence
-for the patched release will appear with its signed packages.
-
-| Architecture | StartOS environment | Service memory, idle / pending jobs | Whole-guest CPU, idle / pending jobs |
-| --- | --- | ---: | ---: |
-| AMD64 | KVM on AMD64 Linux | 727 / 737 MiB | 0.7% / 10.0% |
-| ARM64 | QEMU with Apple Hypervisor on ARM64 | 709 / 740 MiB | 1.1% / 3.5% |
-
-Both architectures passed signed sideloading, first-run migrations, all four health checks,
-trusted application HTTPS, NIP-07 and NIP-46 fixtures, and optional configuration without hosted
-credentials. Probes from outside the service found the PostgreSQL, Redis, and metrics ports closed.
-The resource figures are samples with a small test workload.
-
-The upgrade from the testing package preserved installation secrets, optional settings, the signed
-browser session, a draft, queue, template, and two pending signed events with their Redis jobs.
-Those events reached the isolated relay once each and appeared in Published. Analytics loaded.
-Separate native backup and restore checks recovered the signed revision and retained the test data,
-configuration, and session. A focused AMD64 native restore brought back two future-due signed
-events and their pending Redis jobs. Both events reached the isolated relay once each and appeared
-in Published. On ARM64 the restore rehearsal verified saved event records after the original due
-times, with the test relay offline.
-
-- [AMD64 upgrade, signer, and isolated publishing evidence](https://github.com/smartflowsocial/smartflowsocial-startos/actions/runs/52163032721)
-- [AMD64 native backup and restoration](https://github.com/smartflowsocial/smartflowsocial-startos/actions/runs/52164335815)
-- [AMD64 scheduled delivery after native restoration](https://github.com/smartflowsocial/smartflowsocial-startos/actions/runs/52170538455)
+retains its original qualification history for operators planning an upgrade.
 
 ## Backup and update
 
@@ -87,11 +68,27 @@ check its health. The update from the testing package keeps the same service ID 
    using the upstream release's **Publish stable OCI index** Actions summary. Update the StartOS
    package version in [startos/versions/current.ts](startos/versions/current.ts). Preserve the
    service ID, volumes, and version history.
-3. Run `npm ci`, `npx tsc --noEmit`, and `make`. Sign the final architecture-specific files with
-   `start-cli --id-key-path /path/to/identity s9pk sign <file.s9pk>`.
-4. Follow the [platform qualification procedure](https://github.com/smartflowsocial/smartflowsocial/blob/main/docs/getting-started/native-packages.md)
-   on disposable StartOS installations before publishing a stable package. Record the upstream
-   commit, OCI index digest, package revision, checksums, and signing key with the release.
+3. Run `npm ci`, `npx tsc --noEmit`, and `make`. Inspect the two manifests and confirm that
+   the source revision, package version, architecture and pinned application image are correct.
+4. Sign copies of both final files on the authorized signing workstation. Set
+   `SFS_STARTOS_IDENTITY` to the existing project identity's local file. Derive and compare its
+   public key before signing. Keep the identity outside the checkout with owner-only permissions.
+
+   ```bash
+   set -euo pipefail
+   test -r "${SFS_STARTOS_IDENTITY:?Set the local project identity}"
+   cmp <(start-cli --id-key-path "$SFS_STARTOS_IDENTITY" pubkey | openssl pkey -pubin -outform DER) \
+       <(openssl pkey -pubin -in signing/testing-public-key.pem -outform DER)
+   start-cli --id-key-path "$SFS_STARTOS_IDENTITY" s9pk sign smartflowsocial_x86_64.s9pk
+   start-cli --id-key-path "$SFS_STARTOS_IDENTITY" s9pk sign smartflowsocial_aarch64.s9pk
+   ```
+
+5. Run the [native qualification](https://github.com/smartflowsocial/smartflowsocial/blob/main/docs/getting-started/native-packages.md)
+   against those exact files on disposable devices that trust the project public key. Compute
+   `SHA256SUMS` after signing and after choosing the final release filenames. Publish the qualified
+   files, post-signature checksums and the public key in the immutable GitHub release. Record the
+   signer fingerprint `SHA256:l/S/rBfANxd6fhrHl3loGnM/dveSCn0mShmmo34jM00`, application digest and
+   wrapper revision in its notes.
 
 The [Start9 Community Registry](https://docs.start9.com/packaging/publishing.html) reviews qualified
 packages through an email submission and the community-beta pipeline. GitHub Releases provides the
