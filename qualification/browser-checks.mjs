@@ -63,7 +63,10 @@ try {
     }
   } else if (phase === 'legacy-rejected') {
     assert.ok((await context.cookies(app)).some(cookie => cookie.name === '__session'))
-    const response = await context.request.get(app + '/dashboard/published', { maxRedirects: 0 })
+    const protectedUrl = app + '/dashboard/published'
+    const guard = page.waitForResponse(response => response.url() === protectedUrl)
+    await page.goto(protectedUrl, { waitUntil: 'domcontentloaded' })
+    const response = await guard
     assert.ok([302, 303, 307, 308].includes(response.status()), 'Expected the server to reject the legacy session')
     const destination = new URL(response.headers().location, app)
     assert.equal(destination.origin, app)
