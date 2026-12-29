@@ -2,10 +2,13 @@ name: StartOS AMD64 VM smoke test
 on:
   push:
     branches: [qualification/startos-amd64]
-permissions:
-  contents: read
+permissions: {}
 jobs:
   qualify:
+    # GitHub exposes draft release assets only to tokens with write access.
+    # Scope the token to this job and pass it only to the download step.
+    permissions:
+      contents: write
     runs-on: ubuntu-24.04
     timeout-minutes: 28
     steps:
