@@ -38,14 +38,10 @@ The default keeps private relay addresses blocked. Blossom and Lightning wallets
 
 ## Qualification
 
-The [stable security replacement](https://github.com/smartflowsocial/smartflowsocial-startos/releases/latest)
-records the exact application revision, image digest, package checksums and signed AMD64 and ARM64
-qualification. Both isolated StartOS 0.4.3 environments checked the upgrade from v1.0.2_1, legacy
-session rejection, fresh NIP-07 and NIP-46 sign-in, preserved data and schedules, delivery to an
-isolated relay, and native backup restoration.
-
-The [v1.0.2_1 release](https://github.com/smartflowsocial/smartflowsocial-startos/releases/tag/v1.0.2_1)
-retains its original qualification history for operators planning an upgrade.
+The [latest stable release](https://github.com/smartflowsocial/smartflowsocial-startos/releases/latest)
+records the application revision, image digest, package checksums and signed AMD64 and ARM64
+qualification. See the [v1.0.6_0 release](https://github.com/smartflowsocial/smartflowsocial-startos/releases/tag/v1.0.6_0)
+for the earlier upgrade and legacy-session rejection evidence from v1.0.2_1.
 
 ## Backup and update
 
@@ -58,7 +54,9 @@ See the [StartOS backup guide](https://docs.start9.com/start-os/backups.html).
 
 Before an update, wait for the backup report to show a successful SmartFlowSocial item and stop
 the service. Open the new package in **Sideload**, choose **Update**, then start the service and
-check its health. The update from the testing package keeps the same service ID and data volumes.
+check its health. The package keeps the same service ID and data volumes. v1.0.7 removes the
+legacy server-stored remote signer profiles. Keep earlier backups protected and revoke any
+obsolete pairing through your remote signer. Existing browser-side connections are retained.
 
 ## Build and qualify a package
 

@@ -20,3 +20,6 @@ including before a scheduled post is published.
 Use StartOS **System → Backups** to back up or restore the service. Backups preserve the PostgreSQL
 data, Redis jobs, and installation configuration. A test restore needs isolated relay and payment
 traffic until you have reviewed pending jobs. Back up your external media separately.
+Stop the service before upgrading to v1.0.7. The database migration removes the legacy fallback
+pairing profiles. Earlier backups can contain those profiles. Revoke any obsolete pairing through
+your remote signer.
