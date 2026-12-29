@@ -12,7 +12,7 @@ const browser = await chromium.launch({
 const app = 'https://' + host + ':' + appPort
 const dashboard = 'https://' + host + ':48443'
 try {
-  const reusingSession = phase === 'published' || phase === 'session'
+  const reusingSession = ['published', 'session', 'legacy-rejected'].includes(phase)
   // The shell separately verifies each server certificate and hostname with the guest CA.
   const context = await browser.newContext({
     ignoreHTTPSErrors: true,
@@ -61,6 +61,11 @@ try {
       await page.getByRole('button', { name: 'Submit', exact: true }).filter({ visible: true }).last().waitFor({ state: 'hidden' })
       console.log('Saved optional configuration with no hosted credentials.')
     }
+  } else if (phase === 'legacy-rejected') {
+    assert.ok((await context.cookies(app)).some(cookie => cookie.name === '__session'))
+    await page.goto(app + '/dashboard/published', { waitUntil: 'domcontentloaded' })
+    assert.equal(new URL(page.url()).pathname, '/login')
+    console.log('The pre-upgrade session could no longer access the protected dashboard.')
   } else if (reusingSession) {
     const published = await page.goto(app + '/dashboard/published', { waitUntil: 'domcontentloaded' })
     assert.match(page.url(), /\/dashboard\/published/)

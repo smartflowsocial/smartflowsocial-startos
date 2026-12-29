@@ -3,11 +3,16 @@ import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 const { chromium } = await import(pathToFileURL(process.env.SFS_BROWSER))
-const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN })
+const host = process.env.SFS_HOST
+assert.ok(['sfs-test-x86.local', 'sfs-test-arm.local'].includes(host))
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_BIN,
+  args: ['--host-resolver-rules=MAP ' + host + ' 127.0.0.1, MAP * ~NOTFOUND'],
+})
 try {
   // The dashboard hostname and device CA were independently verified with curl.
   const page = await browser.newPage({ ignoreHTTPSErrors: true })
-  await page.goto('https://sfs-test-x86.local:48443/', { waitUntil: 'domcontentloaded' })
+  await page.goto('https://' + host + ':48443/', { waitUntil: 'domcontentloaded' })
   // The HTTP server starts before the offline boot's clock synchronization attempt completes.
   const navigation = page.locator('a[href="/sideload"]').first()
   await page.waitForTimeout(100000)
@@ -28,7 +33,7 @@ try {
   await page.getByRole('button', { name: 'Install', exact: true }).last().click()
   await page.getByRole('button', { name: 'Install anyway', exact: true }).click()
   await page.getByText('Stopped', { exact: true }).waitFor({ timeout: 180000 })
-  console.log('The StartOS UI sideloaded the AMD64 package with the expected signing fingerprint')
+  console.log('The StartOS UI sideloaded the baseline package with the expected signing fingerprint')
   await page.getByText('SmartFlowSocial', { exact: true }).filter({ visible: true }).first().click()
   await page.getByRole('button', { name: 'Start', exact: true }).first().click()
   await page.getByText('SmartFlowSocial worker is ready', { exact: true }).waitFor({ timeout: 90000 })

@@ -25,10 +25,11 @@ bind_app() {
     printf 'hostfwd_add vmnet tcp:127.0.0.1:%s-:%s\n' "$SFS_APP_PORT" "$SFS_APP_PORT" | monitor >/dev/null
   fi
 }
+source_commit=6eb5d80ec54dba1a2d8e576806ac49ac46620fd5
 health() {
   curl --noproxy '*' -fsS --max-time 4 --cacert root-ca.pem --resolve "$SFS_HOST:$SFS_APP_PORT:127.0.0.1" \
     -H 'Accept: application/json' "https://$SFS_HOST:$SFS_APP_PORT/healthcheck" |
-    jq -e 'select(.status=="ok" and .deploymentMode=="self-hosted" and .sourceCommit=="6eb5d80ec54dba1a2d8e576806ac49ac46620fd5")'
+    jq -e --arg source "$source_commit" 'select(.status=="ok" and .deploymentMode=="self-hosted" and .sourceCommit==$source)'
 }
 worker_ready() {
   guest 'start-cli package exec --name app-sub smartflowsocial node -e '\''const f=require("node:fs"); for (const p of f.readdirSync("/proc").filter(p=>/^\d+$/.test(p))) try {if (!f.readFileSync("/proc/"+p+"/cmdline","utf8").split("\0").includes("./build/worker.js")) continue; const e=f.readFileSync("/proc/"+p+"/environ","utf8").split("\0").find(e=>e.startsWith("METRICS_TOKEN=")); fetch("http://127.0.0.1:3011/metrics",{headers:{authorization:"Bearer "+e.slice(14)}}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1));returnHere=true; break;}catch{}; if(typeof returnHere==="undefined")process.exit(1) '\''' >/dev/null 2>&1
@@ -93,9 +94,8 @@ verify_relay_delivery() {
 test "$SFS_HOST" = sfs-test-arm.local || test "$SFS_HOST" = sfs-test-x86.local
 test "$(guest hostname)" = "${SFS_HOST%.local}"
 test "$(guest uname -m)" = "$SFS_ARCH"
-expected_initial=1.0.2:0
-if test "${SFS_BACKUP_ONLY:-}" = 1; then expected_initial=1.0.2:1; fi
-test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = "$expected_initial"
+test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = 1.0.2:1
+[[ "$SFS_FINAL_SHA256" =~ ^[a-f0-9]{64}$ ]]
 test -f publishing-key || openssl rand -hex 32 > publishing-key
 test -f fixture-password
 copy "$root/scheduled-fixture.mjs" /tmp/sfs-scheduled-fixture.mjs
@@ -115,44 +115,21 @@ for guest_port in 5432 6379 3010 3011; do
 done
 echo 'Trusted application HTTPS and private port probes passed.'
 browser signin
-if test "$SFS_ARCH" = x86_64; then node "$root/remote-signer.mjs"; fi
-
-echo 'Idle service and whole-guest sample'
-measure
-SFS_CONFIG_PRIVATE="${SFS_BACKUP_ONLY:-}" browser configure
+browser session
+SFS_CONFIG_PRIVATE=1 browser configure
 wait_for 30 worker_ready
 export SFS_BACKUP_NAME="SFS-release-qualification-$(date +%s)"
 guest "start-cli backup target create '$SFS_BACKUP_NAME' local" >/dev/null
 target=$(guest 'start-cli backup target list --format json' |
   jq -er --arg name "$SFS_BACKUP_NAME" 'to_entries[] | select(.value.name==$name) | .key')
-if test "${SFS_BACKUP_ONLY:-}" = 1; then
-  due=$(node -p 'Date.now()+245000')
-  fixture seed "$due" > pending-before.json
-  backup
-  echo 'Verified a completed SmartFlowSocial backup on the signed revision.'
-  guest 'start-cli package uninstall smartflowsocial'
-  browser restore
-  test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = 1.0.2:1
-  guest 'start-cli package start smartflowsocial'
-  wait_for 30 worker_ready
-  wait_for 20 ready_app >/dev/null
-  fixture pending > restored.json
-  cmp pending-before.json restored.json
-  browser session
-  echo 'Native restoration preserved the revision, signed schedules, drafts, queue, template, Redis jobs, secrets, and signed session.'
-  verify_relay_delivery
-  jq -S 'del(.items[].state)' pending-before.json > expected-identity.json
-  jq -S 'del(.items[].state)' published.json > published-identity.json
-  cmp expected-identity.json published-identity.json
-  echo 'Both future-due signed events survived the native restore and reached the isolated relay once each.'
-  exit
-fi
-due=$(node -p 'Date.now()+190000')
+due=$(node -p 'Date.now()+215000')
 fixture seed "$due" > pending-before.json
 backup
-echo 'Native backup of the preview with pending jobs completed.'
+echo 'Native backup of the affected v1.0.2:1 package with pending jobs completed.'
 guest 'start-cli package install --sideload /tmp/sfs-final-revision.s9pk'
-test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = 1.0.2:1
+test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = 1.0.5:0
+source_commit=7dbfbdffc7f48bd2e0405ca7ba65b9b901269fb3
+echo 'StartOS accepted the upgrade under the trusted project key.'
 guest 'start-cli package start smartflowsocial'
 wait_for 30 worker_ready
 SFS_CONFIG_EXPECT=1 SFS_CONFIG_PRIVATE=1 browser configure
@@ -160,21 +137,20 @@ wait_for 30 worker_ready
 wait_for 20 ready_app >/dev/null
 fixture pending > pending-after.json
 cmp pending-before.json pending-after.json
-browser session
-guest 'start-cli package logs smartflowsocial --limit 130' | grep -m1 'No pending migrations to apply' >/dev/null
-echo 'Service and guest sample while scheduled publishing is pending'
-measure
+browser legacy-rejected
+browser signin
+node "$root/remote-signer.mjs"
 verify_relay_delivery
 echo 'Both pending signed events survived the upgrade and reached the isolated relay once.'
 backup
 echo 'Native backup of the upgraded package completed.'
 guest 'start-cli package uninstall smartflowsocial'
 browser restore
-test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = 1.0.2:1
+test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = 1.0.5:0
 guest 'start-cli package start smartflowsocial'
 wait_for 30 worker_ready
 wait_for 20 ready_app >/dev/null
 fixture published > restored.json
 cmp published.json restored.json
 browser published
-echo 'Backup restoration preserved the published events, draft, queue, template, installation secrets, and signed session.'
+echo 'The patched native backup restored the published events, draft, queue, template, installation secrets, Redis data and verified session.'
