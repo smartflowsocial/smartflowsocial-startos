@@ -6,8 +6,6 @@ permissions:
   contents: read
 jobs:
   qualify:
-    permissions:
-      contents: write # Read the signed draft assets before qualification.
     runs-on: ubuntu-24.04
     timeout-minutes: 28
     steps:
