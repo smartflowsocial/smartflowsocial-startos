@@ -81,7 +81,7 @@ export SFS_TRIAL="$fixture" SFS_BROWSER="$GITHUB_WORKSPACE/qualification/node_mo
 export SFS_ARTIFACT="$fixture/smartflowsocial-v1.0.2_1-x86_64.s9pk"
 export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
 export SFS_ARCH=x86_64 SFS_HOST=sfs-test-x86.local
-export SFS_FINAL="$fixture/smartflowsocial-v1.0.5_0-x86_64.s9pk" SFS_PUBLIC_KEY="$fixture/signing-public-key.pem"
-export SFS_FINAL_SHA256=$(awk '$2=="smartflowsocial-v1.0.5_0-x86_64.s9pk" {print $1}' SHA256SUMS)
+export SFS_FINAL="$fixture/smartflowsocial-v1.0.6_0-x86_64.s9pk" SFS_PUBLIC_KEY="$fixture/signing-public-key.pem"
+export SFS_FINAL_SHA256=$(awk '$2=="smartflowsocial-v1.0.6_0-x86_64.s9pk" {print $1}' SHA256SUMS)
 node "$GITHUB_WORKSPACE/qualification/sideload.mjs"
 bash "$GITHUB_WORKSPACE/qualification/upgrade-and-publish.sh"

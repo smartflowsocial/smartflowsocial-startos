@@ -8,8 +8,10 @@ jobs:
   qualify:
     runs-on: ubuntu-24.04
     timeout-minutes: 28
+    permissions:
+      contents: write # Read the signed draft assets before qualification.
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Fetch the signed release assets
@@ -18,6 +20,6 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/sfs-startos-releases"
           gh release download v1.0.2_1 --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/sfs-startos-releases" --pattern '*x86_64.s9pk'
-          gh release download v1.0.5_0 --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/sfs-startos-releases" --pattern '*x86_64.s9pk' --pattern SHA256SUMS --pattern signing-public-key.pem
+          gh release download v1.0.6_0 --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/sfs-startos-releases" --pattern '*x86_64.s9pk' --pattern SHA256SUMS --pattern signing-public-key.pem
       - name: Verify the signed security upgrade and native restore on StartOS
         run: bash qualification/startos-amd64.sh

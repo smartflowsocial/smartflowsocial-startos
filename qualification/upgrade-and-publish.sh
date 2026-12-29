@@ -67,6 +67,10 @@ backup() {
     return 1
   fi
 }
+absent_app() {
+  guest 'start-cli package list --format json' |
+    jq -e 'all(.[]; .id != "smartflowsocial")' >/dev/null
+}
 ready_app() {
   bind_app && health
 }
@@ -101,7 +105,14 @@ test -f fixture-password
 copy "$root/scheduled-fixture.mjs" /tmp/sfs-scheduled-fixture.mjs
 copy "$SFS_FINAL" /tmp/sfs-final-revision.s9pk
 test "$(guest 'sha256sum /tmp/sfs-final-revision.s9pk' | awk '{print $1}')" = "$SFS_FINAL_SHA256"
-guest "start-cli server trusted-keys add --name SmartFlowSocial -- '$(cat "$SFS_PUBLIC_KEY")'" >/dev/null
+if guest 'start-cli server trusted-keys list --format json' |
+    jq -e 'any(.[]; .name == "SmartFlowSocial")' >/dev/null; then
+  cmp <(guest 'start-cli server trusted-keys list --format json' |
+    jq -r '.[] | select(.name == "SmartFlowSocial") | .publicKey' |
+    openssl pkey -pubin -outform DER) <(openssl pkey -pubin -in "$SFS_PUBLIC_KEY" -outform DER)
+else
+  guest "start-cli server trusted-keys add --name SmartFlowSocial -- '$(cat "$SFS_PUBLIC_KEY")'" >/dev/null
+fi
 
 bind_app
 wait_for 20 health > /dev/null
@@ -127,8 +138,8 @@ fixture seed "$due" > pending-before.json
 backup
 echo 'Native backup of the affected v1.0.2:1 package with pending jobs completed.'
 guest 'start-cli package install --sideload /tmp/sfs-final-revision.s9pk'
-test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = 1.0.5:0
-source_commit=7dbfbdffc7f48bd2e0405ca7ba65b9b901269fb3
+test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = 1.0.6:0
+source_commit=503d517cfb8eb6714b647ea1f79cab88c8444255
 echo 'StartOS accepted the upgrade under the trusted project key.'
 guest 'start-cli package start smartflowsocial'
 wait_for 30 worker_ready
@@ -146,7 +157,7 @@ backup
 echo 'Native backup of the upgraded package completed.'
 guest 'start-cli package uninstall smartflowsocial'
 browser restore
-test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = 1.0.5:0
+test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = 1.0.6:0
 guest 'start-cli package start smartflowsocial'
 wait_for 30 worker_ready
 wait_for 20 ready_app >/dev/null
@@ -154,3 +165,29 @@ fixture published > restored.json
 cmp published.json restored.json
 browser published
 echo 'The patched native backup restored the published events, draft, queue, template, installation secrets, Redis data and verified session.'
+
+# Reinstall only in the isolated guest after verifying the restored package.
+browser stop
+wait_for 20 settled_stop
+guest 'start-cli package uninstall smartflowsocial'
+wait_for 20 absent_app
+guest 'start-cli package install --sideload /tmp/sfs-final-revision.s9pk'
+test "$(guest 'start-cli package installed-version smartflowsocial --format json' | jq -r .)" = 1.0.6:0
+guest 'start-cli package start smartflowsocial'
+wait_for 30 worker_ready
+wait_for 20 ready_app
+guest 'start-cli package exec --name app-sub smartflowsocial wget -q -O /dev/null http://127.0.0.1:3011/healthcheck'
+browser signin
+guest 'start-cli package exec --name app-sub --user root smartflowsocial node -e '\''const fs = require("node:fs");
+const users = {};
+for (const pid of fs.readdirSync("/proc").filter((entry) => /^\d+$/.test(entry))) {
+  try {
+    const script = fs.readFileSync("/proc/" + pid + "/cmdline", "utf8").split("\0")[1];
+    if (script !== "./build/server.js" && script !== "./build/worker.js") continue;
+    const status = fs.readFileSync("/proc/" + pid + "/status", "utf8");
+    users[script] = Number(status.match(/^Uid:\s+(\d+)/m)?.[1]);
+  } catch {}
+}
+if (!(users["./build/server.js"] > 0 && users["./build/worker.js"] > 0)) process.exit(1);'\'''
+echo 'The trusted candidate also passed fresh installation, readiness and authentication.'
+echo 'The native app container uses an unprivileged user.'
