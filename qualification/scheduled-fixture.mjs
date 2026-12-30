@@ -65,8 +65,8 @@ if (mode === 'relay') {
     if (mode === 'seed') {
       const salt = randomBytes(32)
       const iv = randomBytes(12)
-      const key = pbkdf2Sync(workerEnv.SESSION_SECRET, salt, 100000, 32, 'sha512')
-      const cipher = createCipheriv('aes-256-gcm', key, iv)
+      const encryptionKey = pbkdf2Sync(workerEnv.SESSION_SECRET, salt, 100000, 32, 'sha512')
+      const cipher = createCipheriv('aes-256-gcm', encryptionKey, iv)
       const credential = 'nostr+walletconnect://' + 'a'.repeat(64) + '?relay=wss%3A%2F%2Fwallet.invalid&secret=' + 'b'.repeat(64)
       const encryptedNwc = Buffer.concat([Buffer.from([2]), salt, iv, cipher.update(credential), cipher.final(), cipher.getAuthTag()]).toString('base64')
       await prisma.user.update({
