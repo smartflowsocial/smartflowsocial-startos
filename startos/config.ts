@@ -10,6 +10,8 @@ const secrets = FileHelper.json(
     sessionSecret: secret,
     cronSecret: secret,
     metricsToken: secret,
+    walletEncryptionKey: secret.optional(),
+    broadcastUnsubscribeSecret: secret.optional(),
   }),
 )
 
@@ -23,12 +25,19 @@ export async function readSecrets() {
 }
 
 export const seedSecrets = sdk.setupOnInit(async (effects, kind) => {
-  if (kind !== 'install' || (await secrets.read().once())) return
+  const current = await secrets.read().once()
+  if (!current && kind !== 'install') return
+  if (current?.walletEncryptionKey && current.broadcastUnsubscribeSecret) return
+  const generate = () => randomBytes(32).toString('hex')
   await secrets.write(effects, {
-    databasePassword: randomBytes(32).toString('hex'),
-    sessionSecret: randomBytes(32).toString('hex'),
-    cronSecret: randomBytes(32).toString('hex'),
-    metricsToken: randomBytes(32).toString('hex'),
+    ...(current ?? {
+      databasePassword: generate(),
+      sessionSecret: generate(),
+      cronSecret: generate(),
+      metricsToken: generate(),
+    }),
+    walletEncryptionKey: current?.walletEncryptionKey ?? generate(),
+    broadcastUnsubscribeSecret: current?.broadcastUnsubscribeSecret ?? generate(),
   })
 })
 

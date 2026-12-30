@@ -54,9 +54,12 @@ See the [StartOS backup guide](https://docs.start9.com/start-os/backups.html).
 
 Before an update, wait for the backup report to show a successful SmartFlowSocial item and stop
 the service. Open the new package in **Sideload**, choose **Update**, then start the service and
-check its health. The package keeps the same service ID and data volumes. v1.0.7 removes the
-legacy server-stored remote signer profiles. Keep earlier backups protected and revoke any
-obsolete pairing through your remote signer. Existing browser-side connections are retained.
+check its health. The package keeps the same service ID and data volumes. v1.0.9 adds dedicated
+wallet encryption and broadcast unsubscribe keys to the protected `config` volume. Preserve that
+volume with the database and queue data. Existing wallet connections remain readable after the
+upgrade. New connections use the dedicated wallet key. The
+[wallet recovery guide](https://github.com/smartflowsocial/smartflowsocial/blob/main/docs/operations/wallet-key-cutover.md)
+covers migration and pre-upgrade backups.
 
 ## Build and qualify a package
 
