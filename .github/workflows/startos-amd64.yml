@@ -6,6 +6,8 @@ permissions:
   contents: read
 jobs:
   qualify:
+    permissions:
+      contents: write # Read the signed draft assets before qualification.
     runs-on: ubuntu-24.04
     timeout-minutes: 28
     steps:
@@ -17,14 +19,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$RUNNER_TEMP/sfs-startos-releases"
-          gh release download v1.0.6_0 --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/sfs-startos-releases" --pattern '*x86_64.s9pk'
-          gh release download v1.0.7_0 --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/sfs-startos-releases" --pattern '*x86_64.s9pk' --pattern SHA256SUMS --pattern signing-public-key.pem
+          gh release download v1.0.7_0 --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/sfs-startos-releases" --pattern '*x86_64.s9pk'
+          gh release download v1.0.9_0 --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/sfs-startos-releases" --pattern '*x86_64.s9pk' --pattern SHA256SUMS --pattern signing-public-key.pem
       - name: Verify the signed security upgrade and native restore on StartOS
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          SFS_V107_SOURCE=$(gh api "repos/smartflowsocial/smartflowsocial/commits/v1.0.7" --jq .sha)
-          [[ "$SFS_V107_SOURCE" =~ ^[a-f0-9]{40}$ ]]
-          export SFS_V107_SOURCE
+          SFS_V109_SOURCE=$(gh api "repos/smartflowsocial/smartflowsocial/commits/v1.0.9" --jq .sha)
+          [[ "$SFS_V109_SOURCE" =~ ^[a-f0-9]{40}$ ]]
+          export SFS_V109_SOURCE
           unset GH_TOKEN
           bash qualification/startos-amd64.sh
