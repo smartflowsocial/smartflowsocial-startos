@@ -20,6 +20,8 @@ export const main = sdk.setupMain(async ({ effects }) => {
     DATABASE_URL: `postgresql://smartflow:${secrets.databasePassword}@127.0.0.1:5432/smartflow`,
     REDIS_URL: 'redis://127.0.0.1:6379',
     SESSION_SECRET: secrets.sessionSecret,
+    WALLET_ENCRYPTION_KEY: secrets.walletEncryptionKey ?? '',
+    BROADCAST_UNSUBSCRIBE_SECRET: secrets.broadcastUnsubscribeSecret ?? '',
     CRON_SECRET: secrets.cronSecret,
     METRICS_TOKEN: secrets.metricsToken,
     REFERRAL_PAYOUTS_ENABLED: 'false',
