@@ -1,7 +1,8 @@
 # SmartFlowSocial for StartOS
 
-SmartFlowSocial is a Nostr publishing and scheduling service. This wrapper runs the same official
-application image for database migrations, the web interface, and the background worker. The
+SmartFlowSocial is an open-source Nostr publishing toolkit for scheduling, analytics, and
+Lightning-powered giveaways and contests. The application is public domain under the Unlicense.
+This wrapper runs the same official application image for database migrations, the web interface, and the background worker. The
 package includes PostgreSQL and Redis and needs no separate StartOS services. StartOS proxies
 the web interface on port `3000` over HTTPS. PostgreSQL (`5432`) and Redis (`6379`) use
 package loopback. Both metrics ports (`3010` and `3011`) stay inside the package.
