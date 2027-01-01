@@ -10,10 +10,10 @@ export const manifest = setupManifest({
   marketingUrl: 'https://smartflow.social/',
   donationUrl: null,
   description: {
-    short: { en_US: 'Nostr scheduling, publishing queues, and analytics' },
+    short: { en_US: 'Nostr scheduling, analytics and Lightning campaigns' },
     long: {
       en_US:
-        'Plan Nostr posts and review publishing activity on your server. Sign in and approve posts with a NIP-07 or NIP-46 signer. Your private key stays in your signer.',
+        'Schedule Nostr posts, review content performance, and run Lightning-powered giveaways and contests on your server. Winner payouts can use a connected Lightning wallet. SmartFlowSocial is open source and public domain under the Unlicense. Sign in and approve posts with a NIP-07 or NIP-46 signer. Your private key stays in your signer.',
     },
   },
   volumes: ['postgres', 'redis', 'config'],
